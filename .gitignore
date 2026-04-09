@@ -2,4 +2,10 @@ node_modules
 
 /src/generated/prisma
 
+
+#  Documentation
+/docs/
+/out/docs
+
+# Environment variables
 .env
