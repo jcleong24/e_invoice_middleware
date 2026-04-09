@@ -1,0 +1,13 @@
+node_modules
+
+dist
+*.tsbuildinfo
+
+/src/generated/prisma
+
+#  Documentation
+/docs/
+/out/docs
+
+# Environment variables
+.env
