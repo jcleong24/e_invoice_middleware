@@ -4,6 +4,11 @@
   "description": "��#\u0000 \u0000e\u0000_\u0000i\u0000n\u0000v\u0000o\u0000i\u0000c\u0000e\u0000_\u0000m\u0000i\u0000d\u0000d\u0000l\u0000e\u0000w\u0000a\u0000r\u0000e\u0000\r\u0000 \u0000",
   "main": "index.js",
   "scripts": {
+    "start": "node dist/main.js",
+    "start:dev": "ts-node -r tsconfig-paths/register src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",  
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
