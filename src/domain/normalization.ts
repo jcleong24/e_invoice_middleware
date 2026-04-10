@@ -1,5 +1,5 @@
-import { CanonicalTransaction } from "./canonical-transaction";
-import { PosConnectorDefinition, SourceTransactionRecord } from "./connectors";
+import type { CanonicalTransaction } from "./canonical-transaction";
+import type{ PosConnectorDefinition, SourceTransactionRecord } from "./connectors";
 
 // define configurable mapping function
 export interface TransactionMappingContext<TPayload = unknown> {
