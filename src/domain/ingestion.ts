@@ -63,7 +63,7 @@ export class TransactionIngestionService<TPayload = unknown> {
         cursor: record.updatedAt,
         capturedAt: new Date().toISOString(),
       };
-      
+
       const canonicalTransaction = this.normalizer.normalize(
         connector.definition,
         record,
@@ -114,8 +114,6 @@ export class TransactionIngestionService<TPayload = unknown> {
         idempotencyKey,
         skippedAsDuplicate: false,
       });
-
-      
     }
 
     if(checkpointAfter && checkpointAfter !== checkpointBefore) {
