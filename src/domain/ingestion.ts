@@ -56,6 +56,14 @@ export class TransactionIngestionService<TPayload = unknown> {
 
     // normalizing the transactions
     for (const record of pullResult.records) {
+
+      // updating the checkpoint after processing the transaction
+      checkpointAfter = {
+        connectorId: connector.definition.id,
+        cursor: record.updatedAt,
+        capturedAt: new Date().toISOString(),
+      };
+      
       const canonicalTransaction = this.normalizer.normalize(
         connector.definition,
         record,
@@ -107,12 +115,7 @@ export class TransactionIngestionService<TPayload = unknown> {
         skippedAsDuplicate: false,
       });
 
-      // updating the checkpoint after processing the transaction
-      checkpointAfter = {
-        connectorId: connector.definition.id,
-        cursor: record.updatedAt,
-        capturedAt: new Date().toISOString(),
-      };
+      
     }
 
     if(checkpointAfter && checkpointAfter !== checkpointBefore) {
@@ -125,7 +128,7 @@ export class TransactionIngestionService<TPayload = unknown> {
         checkpointAfter,
         processed,
         totalFetched: pullResult.records.length,
-        totalProcessed: processed.length,
+        totalProcessed: processed.filter((item) => !item.skippedAsDuplicate).length,
         totalSkipped,
     }
   }
