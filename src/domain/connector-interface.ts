@@ -14,6 +14,7 @@ import type { PosConnectorDefinition, SourceTransactionRecord } from "./connecto
 export interface PullTransactionsInput {
   checkpoint: ConnectorCheckpoint | null;
   batchSize?: number;
+  pageCursor?: string;
   signal?: AbortSignal;
 }
 
@@ -21,6 +22,7 @@ export interface PullTransactionsInput {
 export interface PullTransactionsResult<TPayload = unknown> {
   records: SourceTransactionRecord<TPayload>[];
   hasMore: boolean;
+  nextPageCursor?: string;
 }
 
 // every future connector must implement this interface
