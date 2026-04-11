@@ -5,7 +5,7 @@ import type { ConnectorType } from "./connectors";
 // made it usable later by validation, invoicing, and AI review
 export type DecimalString = string;
 
-export type InvoiceStatus = "draft" | "posted" | "cancelled" | "refunded";
+export type InvoiceStatus = "draft" | "posted" | "canceled" | "refunded";
 
 export interface PartyAddress {
   line1: string;
