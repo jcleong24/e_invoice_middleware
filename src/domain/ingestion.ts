@@ -39,95 +39,106 @@ export class TransactionIngestionService<TPayload = unknown> {
   async ingest(
     connector: PosConnector<TPayload>,
   ): Promise<IngestionRunResult<TPayload>> {
-    
     // loading the checkpoint from the connector checkpoint store
     const checkpointBefore = await this.checkpointStore.load(
       connector.definition.id,
     );
 
-    // pulling transactions from the connector
-    const pullResult = await connector.pullTransactions({
-      checkpoint: checkpointBefore,
-    });
-
     const processed: ProcessedTransactionResult<TPayload>[] = [];
     let checkpointAfter = checkpointBefore;
     let totalSkipped = 0;
+    let totalFetched = 0;
+    let nextPageCursor: string | undefined;
+    let hasMore = true;
 
-    // normalizing the transactions
-    for (const record of pullResult.records) {
-
-      // updating the checkpoint after processing the transaction
-      checkpointAfter = {
-        connectorId: connector.definition.id,
-        cursor: record.updatedAt,
-        capturedAt: new Date().toISOString(),
-      };
-
-      const canonicalTransaction = this.normalizer.normalize(
-        connector.definition,
-        record,
-      );
-
-      // validating the transaction
-      const validation = this.validator.validate(canonicalTransaction);
-
-      // checking duplicates with idempotency
-      const idempotencyKey = buildIdempotencyKey({
-        connectorId: connector.definition.id,
-        sourceTransactionId: record.sourceTransactionId,
-        updatedAt: record.updatedAt,
+    // pulling transactions from the connector
+    do {
+      const pullResult = await connector.pullTransactions({
+        checkpoint: checkpointBefore,
+        pageCursor: nextPageCursor,
       });
 
-      const alreadyProcessed = await this.idempotencyStore.has(idempotencyKey);
+      totalFetched += pullResult.records.length;
 
-      if (alreadyProcessed) {
-        totalSkipped += 1;
+      // normalizing the transactions
+      for (const record of pullResult.records) {
+        // updating the checkpoint after processing the transaction
+        checkpointAfter = {
+          connectorId: connector.definition.id,
+          cursor: record.updatedAt,
+          capturedAt: new Date().toISOString(),
+        };
+
+        const canonicalTransaction = this.normalizer.normalize(
+          connector.definition,
+          record,
+        );
+
+        // validating the transaction
+        const validation = this.validator.validate(canonicalTransaction);
+
+        // checking duplicates with idempotency
+        const idempotencyKey = buildIdempotencyKey({
+          connectorId: connector.definition.id,
+          sourceTransactionId: record.sourceTransactionId,
+          updatedAt: record.updatedAt,
+        });
+
+        const alreadyProcessed =
+          await this.idempotencyStore.has(idempotencyKey);
+
+        if (alreadyProcessed) {
+          totalSkipped += 1;
+
+          processed.push({
+            sourceRecord: record,
+            canonicalTransaction,
+            validation,
+            idempotencyKey,
+            skippedAsDuplicate: true,
+          });
+
+          continue;
+        }
+
+        // recording the processed transaction in the idempotency store
+        const processedRecord: ProcessedTransactionRecord = {
+          key: idempotencyKey,
+          connectorId: connector.definition.id,
+          sourceTransactionId: record.sourceTransactionId,
+          updatedAt: record.updatedAt,
+          processedAt: new Date().toISOString(),
+          outcome: validation.isValid ? "processed" : "failed",
+        };
+
+        await this.idempotencyStore.record(processedRecord);
 
         processed.push({
           sourceRecord: record,
           canonicalTransaction,
           validation,
           idempotencyKey,
-          skippedAsDuplicate: true,
+          skippedAsDuplicate: false,
         });
-
-        continue;
       }
 
-      // recording the processed transaction in the idempotency store
-      const processedRecord: ProcessedTransactionRecord = {
-        key: idempotencyKey,
-        connectorId: connector.definition.id,
-        sourceTransactionId: record.sourceTransactionId,
-        updatedAt: record.updatedAt,
-        processedAt: new Date().toISOString(),
-        outcome: validation.isValid ? "processed" : "failed",
-      };
+      hasMore = pullResult.hasMore;
+      nextPageCursor = pullResult.nextPageCursor;
+    } while (hasMore);
 
-      await this.idempotencyStore.record(processedRecord);
-
-      processed.push({
-        sourceRecord: record,
-        canonicalTransaction,
-        validation,
-        idempotencyKey,
-        skippedAsDuplicate: false,
-      });
-    }
-
-    if(checkpointAfter && checkpointAfter !== checkpointBefore) {
-        await this.checkpointStore.save(checkpointAfter);
+    if (checkpointAfter && checkpointAfter !== checkpointBefore) {
+      await this.checkpointStore.save(checkpointAfter);
     }
 
     return {
-        connectorId: connector.definition.id,
-        checkpointBefore,
-        checkpointAfter,
-        processed,
-        totalFetched: pullResult.records.length,
-        totalProcessed: processed.filter((item) => !item.skippedAsDuplicate).length,
-        totalSkipped,
-    }
+      connectorId: connector.definition.id,
+      checkpointBefore,
+      checkpointAfter,
+      processed,
+      totalFetched,
+      totalProcessed: processed.filter((item) => !item.skippedAsDuplicate)
+        .length,
+      totalSkipped,
+    };
   }
 }
