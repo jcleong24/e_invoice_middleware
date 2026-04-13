@@ -9,6 +9,7 @@ import { SquareOrdersConnector } from "./square-orders-connector";
 import { createSquareOrderMapper } from "./square-order-mapper";
 import { InMemoryCheckpointStore } from "../../testing/in-memory-checkpoint-store";
 import { InMemoryIdempotencyStore } from "../../testing/in-memory-idempotency-store";
+import { InMemoryTransactionRepository } from "../../testing/in-memory-transaction-repository";
 
 async function run() {
   const config = readSquareConfig();
@@ -30,6 +31,9 @@ async function run() {
   const ingestion = new TransactionIngestionService(
     new InMemoryCheckpointStore(),
     new InMemoryIdempotencyStore(),
+
+    // receive normalized transactions and validation results here, for testing purposes
+    new InMemoryTransactionRepository(),
     normalizer,
     validator,
   );

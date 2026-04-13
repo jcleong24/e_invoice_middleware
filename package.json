@@ -11,7 +11,9 @@
     "prisma:migrate": "prisma migrate dev",  
     "test": "echo \"Error: no test specified\" && exit 1",
     "demo:ingestion": "ts-node -r tsconfig-paths/register src/testing/run-ingestion-demo.ts",
-    "demo:square": "ts-node -r tsconfig-paths/register src/connectors/square/run-square-ingestion-demo.ts"
+    "demo:square": "ts-node -r tsconfig-paths/register src/connectors/square/run-square-ingestion-demo.ts",
+    "demo:square:db": "ts-node -r tsconfig-paths/register src/connectors/square/run-square-ingestion-db-demo.ts"
+
 
   },
   "repository": {
