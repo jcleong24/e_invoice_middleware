@@ -8,6 +8,8 @@ import { IdempotencyStore } from "./idempotency-store";
 import { TransactionNormalizer } from "./normalization";
 import { TransactionValidator, ValidationResult } from "./validation";
 
+import type { TransactionRepository } from "../persistence/prisma-transaction-repository";
+
 export interface ProcessedTransactionResult<TPayload = unknown> {
   sourceRecord: SourceTransactionRecord<TPayload>;
   canonicalTransaction: CanonicalTransaction;
@@ -31,6 +33,7 @@ export class TransactionIngestionService<TPayload = unknown> {
   constructor(
     private readonly checkpointStore: CheckpointStore,
     private readonly idempotencyStore: IdempotencyStore,
+    private readonly transactionRepository: TransactionRepository,
     private readonly normalizer: TransactionNormalizer<TPayload>,
     private readonly validator: TransactionValidator,
   ) {}
@@ -112,6 +115,17 @@ export class TransactionIngestionService<TPayload = unknown> {
         };
 
         await this.idempotencyStore.record(processedRecord);
+
+        // Stores the normalized and validated transaction snapshot in PostgreSQL.
+        await this.transactionRepository.save({
+          connectorId: connector.definition.id,
+          sourceTransactionId: record.sourceTransactionId,
+          sourceUpdatedAt: record.updatedAt,
+          locationId: record.locationId,
+          idempotencyKey,
+          canonicalTransaction,
+          validation,
+        });
 
         processed.push({
           sourceRecord: record,

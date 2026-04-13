@@ -15,6 +15,8 @@ export interface TransactionRepository {
   }): Promise<void>;
 }
 
+// This stores the actual canonical transaction payload and the validation result
+// the validation result is stored as a JSON object
 export class PrismaTransactionRepository implements TransactionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
